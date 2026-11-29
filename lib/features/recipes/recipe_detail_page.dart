@@ -79,7 +79,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                 today!.menuCourses.any((course) =>
                     course['recipe_id']?.toString() == widget.recipeId));
         selectedForToday = isSelectedMenuRecipe &&
-            today!.status != 'cooked' &&
+            today.status != 'cooked' &&
             !today.isMenuRecipeCooked(widget.recipeId);
         if (selectedForToday) {
           loadedPlanServings = today!.servings;
