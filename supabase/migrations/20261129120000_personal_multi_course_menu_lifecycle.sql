@@ -2,6 +2,13 @@
 -- Keep the existing plan row as the day-level decision. A partial course completion
 -- must not complete the day or clear the remaining courses' shopping rows.
 
+-- Allow ingredient rows to retain their originating menu course.
+ALTER TABLE public.shopping_items
+  DROP CONSTRAINT IF EXISTS shopping_items_source_check;
+ALTER TABLE public.shopping_items
+  ADD CONSTRAINT shopping_items_source_check
+  CHECK (source = ANY (ARRAY['recipe'::text, 'manual'::text, 'menu:starter'::text, 'menu:dessert'::text]));
+
 CREATE OR REPLACE FUNCTION public.ensure_personal_recipe_shopping_items(p_plan_id uuid)
 RETURNS integer
 LANGUAGE plpgsql
