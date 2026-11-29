@@ -1513,6 +1513,7 @@ class _TodayResultCard extends StatelessWidget {
   final VoidCallback onOpenDecisionTitle;
   final VoidCallback onCancel;
   final VoidCallback? onShare;
+  final VoidCallback? onShareMenu;
 
   const _TodayResultCard({
     required this.plan,
@@ -1523,6 +1524,7 @@ class _TodayResultCard extends StatelessWidget {
     required this.onOpenDecisionTitle,
     required this.onCancel,
     required this.onShare,
+    required this.onShareMenu,
   });
 
   @override
@@ -1619,6 +1621,7 @@ class _TodayResultCard extends StatelessWidget {
                 image: image,
                 isShared: plan.isSharedAccepted,
                 onEditDecision: onEditDecision,
+                onShareMenu: onShareMenu,
               ),
               Expanded(
                 child: _TodayDecisionCardContent(
@@ -1641,7 +1644,7 @@ class _TodayResultCard extends StatelessWidget {
               ),
               _TodayDecisionCardActions(
                 isCompleted: plan.status == 'cooked',
-                onShare: onShare,
+                onShare: onShareMenu == null ? onShare : null,
                 onCancel: onCancel,
               ),
             ],
@@ -1658,12 +1661,14 @@ class _TodayDecisionCardHeader extends StatelessWidget {
   final Widget image;
   final bool isShared;
   final VoidCallback? onEditDecision;
+  final VoidCallback? onShareMenu;
 
   const _TodayDecisionCardHeader({
     required this.modeLabel,
     required this.image,
     required this.isShared,
     required this.onEditDecision,
+    required this.onShareMenu,
   });
 
   @override
@@ -1692,6 +1697,19 @@ class _TodayDecisionCardHeader extends StatelessWidget {
                       ),
                   ),
                 ),
+                if (onShareMenu != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: IconButton(
+                      tooltip: 'Gesamtes Menü teilen',
+                      onPressed: onShareMenu,
+                      icon: const Icon(Icons.ios_share_rounded, size: 20),
+                      color: AppDesign.primaryDark,
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(width: 32, height: 28),
+                    ),
+                  ),
                 if (onEditDecision != null)
                   Align(
                     alignment: Alignment.centerRight,
@@ -1699,13 +1717,13 @@ class _TodayDecisionCardHeader extends StatelessWidget {
                       tooltip: 'Tagesentscheidung ändern',
                       onPressed: onEditDecision,
                       icon: const Icon(Icons.edit_outlined, size: 20),
-                      color: AppDesign.primaryDark,
+                      color: onShareMenu != null ? AppDesign.iconGold : AppDesign.primaryDark,
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints.tightFor(width: 32, height: 28),
                     ),
                   ),
-                if (isShared)
+                if (isShared && onShareMenu == null)
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
