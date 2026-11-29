@@ -323,6 +323,30 @@ class PersonalTodayRepository {
     }
   }
 
+  Future<bool> setMenuRecipeShoppingSelected({
+    required String planId,
+    required String recipeId,
+    required bool selected,
+  }) async {
+    final result = await client.rpc('set_personal_menu_recipe_shopping_selected', params: {
+      'p_plan_id': planId,
+      'p_recipe_id': recipeId,
+      'p_selected': selected,
+    });
+    return result == true;
+  }
+
+  Future<bool> markMenuRecipeCooked({
+    required String planId,
+    required String recipeId,
+  }) async {
+    final result = await client.rpc('mark_personal_menu_recipe_cooked', params: {
+      'p_plan_id': planId,
+      'p_recipe_id': recipeId,
+    });
+    return result == true;
+  }
+
   Future<bool> updateStatus(String planId, String status) async {
     final result = await client.rpc('update_personal_today_status', params: {
       'p_plan_id': planId,
