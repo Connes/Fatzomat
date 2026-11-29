@@ -827,7 +827,8 @@ class _TodayPageState extends State<TodayPage> with WidgetsBindingObserver {
                               plan: plan!,
                               onEditDecision: _editTodayDecision,
                               onCancel: removeTodayPlan,
-                              onShare: plan!.status == 'cooked' || plan!.isShared || plan!.menuCourses.isNotEmpty ? null : _shareTodayDecision,\n                              onShareMenu: plan!.menuCourses.isEmpty ? null : _shareMenu,
+                              onShare: plan!.status == 'cooked' || plan!.isShared ? null : _shareTodayDecision,
+                              onShareMenu: plan!.menuCourses.isEmpty ? null : _shareMenu,
                               onOpenOrder: plan!.decisionType == 'order' && plan!.status != 'cooked'
                                   ? () {
                                       Navigator.push(
