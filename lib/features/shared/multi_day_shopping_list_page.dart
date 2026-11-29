@@ -449,9 +449,11 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
   Widget _menuCourseTile(TodayPlan plan, Map<String, dynamic> course) {
     final recipeId = course['recipe_id']?.toString() ?? '';
     final cooked = plan.isMenuRecipeCooked(recipeId);
+    final label = course['course'] == 'starter' ? 'Vorspeise' : 'Nachtisch';
     return CheckboxListTile(
-      contentPadding: const EdgeInsets.fromLTRB(48, 0, 16, 0),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       dense: true,
+      controlAffinity: ListTileControlAffinity.leading,
       value: plan.isMenuCourseSelected(course),
       onChanged: (value) async {
         if (value == null || recipeId.isEmpty) return;
@@ -473,17 +475,60 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
         }
       },
       title: Text(
-        '${course['course'] == 'starter' ? 'Vorspeise' : 'Nachtisch'} · ${course['name'] ?? 'Rezept'}',
+        '$label · ${course['name'] ?? 'Rezept'}',
         style: TextStyle(
           color: cooked ? AppDesign.secondaryText : AppDesign.text,
           decoration: cooked ? TextDecoration.lineThrough : null,
         ),
       ),
-      secondary: cooked
-          ? const Icon(Icons.check_circle_rounded, color: AppDesign.primaryDark)
-          : null,
     );
   }
+
+  String _menuShareSubtitle(TodayPlan plan) {
+    final courses = plan.menuCourses;
+    final lines = <String>[];
+    final starterNames = courses
+        .where((course) => course['course'] == 'starter' && course['selected'] != false)
+        .map((course) => course['name']?.toString() ?? 'Rezept')
+        .toList();
+    final dessertNames = courses
+        .where((course) => course['course'] == 'dessert' && course['selected'] != false)
+        .map((course) => course['name']?.toString() ?? 'Rezept')
+        .toList();
+    if (starterNames.isNotEmpty) lines.add('Vorspeise: ${starterNames.join(', ')}');
+    lines.add('Hauptgang: ${plan.name}');
+    if (dessertNames.isNotEmpty) lines.add('Nachtisch: ${dessertNames.join(', ')}');
+    return lines.join('\n');
+  }
+
+  Widget _menuServingsRow(TodayPlan plan) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Row(
+          children: [
+            Text('${plan.servings} Personen',
+                style: const TextStyle(color: AppDesign.secondaryText)),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: 'Eine Person weniger',
+              onPressed: plan.servings <= 1
+                  ? null
+                  : () => _updatePlanServings(plan, plan.servings - 1),
+              icon: const Icon(Icons.remove_circle_outline_rounded),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+              padding: EdgeInsets.zero,
+            ),
+            IconButton(
+              tooltip: 'Eine Person mehr',
+              onPressed: () => _updatePlanServings(plan, plan.servings + 1),
+              icon: const Icon(Icons.add_circle_outline_rounded),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+              padding: EdgeInsets.zero,
+            ),
+          ],
+        ),
+      );
 
   String _categoryName(String category) =>
       category.trim().isEmpty ? 'Weitere Zutaten' : category.trim();
