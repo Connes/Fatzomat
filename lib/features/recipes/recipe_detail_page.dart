@@ -74,13 +74,15 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       int? loadedPlanServings;
       try {
         final today = await personalToday.todayPlan(date: widget.planDate);
-        final isSelectedMenuRecipe = today?.isRecipe == true &&
-            (today?.recipeId == widget.recipeId ||
-                today!.menuCourses.any((course) =>
-                    course['recipe_id']?.toString() == widget.recipeId));
-        selectedForToday = isSelectedMenuRecipe &&
-            today.status != 'cooked' &&
-            !today.isMenuRecipeCooked(widget.recipeId);
+        if (today != null) {
+          final isSelectedMenuRecipe = today.isRecipe &&
+              (today.recipeId == widget.recipeId ||
+                  today.menuCourses.any((course) =>
+                      course['recipe_id']?.toString() == widget.recipeId));
+          selectedForToday = isSelectedMenuRecipe &&
+              today.status != 'cooked' &&
+              !today.isMenuRecipeCooked(widget.recipeId);
+        }
         if (selectedForToday) {
           loadedPlanServings = today!.servings;
         }
