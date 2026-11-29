@@ -1002,9 +1002,18 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
                                                       : plan.displayTitle,
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
-                                                  style: const TextStyle(color: AppDesign.text),
+                                                  style: TextStyle(
+                                                    color: plan.isMenuRecipeCooked(plan.recipeId ?? '')
+                                                        ? AppDesign.secondaryText
+                                                        : AppDesign.text,
+                                                    decoration: plan.isMenuRecipeCooked(plan.recipeId ?? '')
+                                                        ? TextDecoration.lineThrough
+                                                        : null,
+                                                  ),
                                                 ),
                                               ),
+                                              if (plan.isMenuRecipeCooked(plan.recipeId ?? ''))
+                                                const Icon(Icons.check_circle_rounded, color: AppDesign.primaryDark, size: 18),
                                               IconButton(
                                                 tooltip: 'Offene Zutaten dieses Rezepts teilen',
                                                 onPressed: _items.any((item) =>
