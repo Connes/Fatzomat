@@ -80,7 +80,7 @@ void main() {
     expect(recipeCard, contains('constraints: const BoxConstraints(minWidth: 40, minHeight: 40)'));
     expect(recipeCard, contains("tooltip: 'Offene Zutaten dieses Rezepts teilen'"));
     expect(recipeCard, contains('icon: const Icon(Icons.share_rounded)'));
-    expect(recipeCard, isNot(contains('leading:')));
+    expect(recipeCard, contains('leading: Checkbox('));
     expect(recipeCard, isNot(contains('Icons.restaurant_menu_rounded')));
     expect(recipeCard, isNot(contains('trailing:')));
     expect(recipeCard, contains('subtitle: Row('));
