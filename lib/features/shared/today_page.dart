@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_feedback.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/widgets/together_scaffold.dart';
 import '../../core/widgets/together_background.dart';
@@ -420,6 +421,32 @@ class _TodayPageState extends State<TodayPage> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _shareMenu() async {
+    final current = plan;
+    if (current == null || !current.isRecipe || current.menuCourses.isEmpty) return;
+    final starters = current.menuCourses.where((course) =>
+        course['course'] == 'starter' && course['selected'] != false).toList();
+    final desserts = current.menuCourses.where((course) =>
+        course['course'] == 'dessert' && course['selected'] != false).toList();
+    final lines = <String>[
+      'Mein Menü für heute',
+      '',
+      if (starters.isNotEmpty) ...[
+        'Vorspeise',
+        ...starters.map((course) => '• ${course['name'] ?? 'Rezept'}'),
+        '',
+      ],
+      'Hauptspeise',
+      '• ${current.name}',
+      if (desserts.isNotEmpty) ...[
+        '',
+        'Nachtisch',
+        ...desserts.map((course) => '• ${course['name'] ?? 'Rezept'}'),
+      ],
+    ];
+    await SharePlus.instance.share(ShareParams(text: lines.join('\\n')));
+  }
+
   Future<void> _shareTodayDecision() async {
     if (_loadingDecisionMessage || plan == null || plan!.status == 'cooked') return;
     setState(() => _loadingDecisionMessage = true);
@@ -800,7 +827,7 @@ class _TodayPageState extends State<TodayPage> with WidgetsBindingObserver {
                               plan: plan!,
                               onEditDecision: _editTodayDecision,
                               onCancel: removeTodayPlan,
-                              onShare: plan!.status == 'cooked' || plan!.isShared ? null : _shareTodayDecision,
+                              onShare: plan!.status == 'cooked' || plan!.isShared || plan!.menuCourses.isNotEmpty ? null : _shareTodayDecision,\n                              onShareMenu: plan!.menuCourses.isEmpty ? null : _shareMenu,
                               onOpenOrder: plan!.decisionType == 'order' && plan!.status != 'cooked'
                                   ? () {
                                       Navigator.push(
