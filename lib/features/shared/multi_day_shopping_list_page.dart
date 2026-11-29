@@ -1016,10 +1016,24 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
                                     : _plansFor(day)
                                     .where((plan) => plan.isRecipe && plan.status == 'planned')
                                     .expand((plan) => <Widget>[
-                                      ...plan.menuCourses
-                                          .where((course) => course['course'] == 'starter')
-                                          .map((course) => _menuCourseTile(plan, course)),
-                                      ListTile(
+                                      if (plan.menuCourses.isNotEmpty) ...[
+                                        const Padding(
+                                          padding: EdgeInsets.fromLTRB(16, 8, 16, 2),
+                                          child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: Text(
+                                              'Menü',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                color: AppDesign.secondaryText,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        ...plan.menuCourses
+                                            .where((course) => course['course'] == 'starter')
+                                            .map((course) => _menuCourseTile(plan, course)),
+                                        ListTile(
                                           contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                                           leading: Checkbox(
                                             value: plan.mainShoppingSelected,
@@ -1038,72 +1052,69 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
                                               }
                                             },
                                           ),
-                                          title: Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  plan.menuCourses.isNotEmpty
-                                                      ? 'Hauptgang · ${plan.name}'
-                                                      : plan.displayTitle,
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    color: plan.isMenuRecipeCooked(plan.recipeId ?? '')
-                                                        ? AppDesign.secondaryText
-                                                        : AppDesign.text,
-                                                    decoration: plan.isMenuRecipeCooked(plan.recipeId ?? '')
-                                                        ? TextDecoration.lineThrough
-                                                        : null,
-                                                  ),
-                                                ),
-                                              ),
-                                              if (plan.isMenuRecipeCooked(plan.recipeId ?? ''))
-                                                const Icon(Icons.check_circle_rounded, color: AppDesign.primaryDark, size: 18),
-                                              IconButton(
-                                                tooltip: 'Offene Zutaten dieses Rezepts teilen',
-                                                onPressed: _items.any((item) =>
-                                                        item.planId == plan.id && !item.checked)
-                                                    ? () => _shareRecipeShoppingList(plan)
-                                                    : null,
-                                                icon: const Icon(Icons.share_rounded),
-                                                color: AppDesign.iconGold,
-                                                visualDensity: VisualDensity.compact,
-                                                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                                                padding: EdgeInsets.zero,
-                                              ),
-                                            ],
+                                          title: Text(
+                                            'Hauptgang · ${plan.name}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: plan.isMenuRecipeCooked(plan.recipeId ?? '')
+                                                  ? AppDesign.secondaryText
+                                                  : AppDesign.text,
+                                              decoration: plan.isMenuRecipeCooked(plan.recipeId ?? '')
+                                                  ? TextDecoration.lineThrough
+                                                  : null,
+                                            ),
                                           ),
-                                          subtitle: Row(
-                                            children: [
-                                              Text(
-                                                '${plan.servings} Personen',
-                                                style: const TextStyle(color: AppDesign.secondaryText),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              IconButton(
-                                                tooltip: 'Eine Person weniger',
-                                                onPressed: plan.servings <= 1
-                                                    ? null
-                                                    : () => _updatePlanServings(plan, plan.servings - 1),
-                                                icon: const Icon(Icons.remove_circle_outline_rounded),
-                                                visualDensity: VisualDensity.compact,
-                                                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                                                padding: EdgeInsets.zero,
-                                              ),
-                                              IconButton(
-                                                tooltip: 'Eine Person mehr',
-                                                onPressed: () => _updatePlanServings(plan, plan.servings + 1),
-                                                icon: const Icon(Icons.add_circle_outline_rounded),
-                                                visualDensity: VisualDensity.compact,
-                                                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                                                padding: EdgeInsets.zero,
-                                              ),
-                                            ],
+                                          trailing: IconButton(
+                                            tooltip: 'Gesamtes Menü teilen',
+                                            onPressed: _items.any((item) =>
+                                                    item.planId == plan.id && !item.checked)
+                                                ? () => _shareMenuShoppingList(plan)
+                                                : null,
+                                            icon: const Icon(Icons.share_rounded),
+                                            color: AppDesign.iconGold,
+                                            visualDensity: VisualDensity.compact,
+                                            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                                            padding: EdgeInsets.zero,
                                           ),
                                         ),
-                                      ...plan.menuCourses
-                                          .where((course) => course['course'] == 'dessert')
-                                          .map((course) => _menuCourseTile(plan, course)),
+                                        ...plan.menuCourses
+                                            .where((course) => course['course'] == 'dessert')
+                                            .map((course) => _menuCourseTile(plan, course)),
+                                        _menuServingsRow(plan),
+                                      ] else ...[
+                                        ListTile(
+                                          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                                          leading: Checkbox(
+                                            value: plan.mainShoppingSelected,
+                                            onChanged: (value) async {
+                                              if (value == null || plan.recipeId == null) return;
+                                              try {
+                                                final updated = await _repo.setMenuRecipeShoppingSelected(
+                                                  planId: plan.id,
+                                                  recipeId: plan.recipeId!,
+                                                  selected: value,
+                                                );
+                                                if (!updated) throw StateError('Die Rezeptauswahl konnte nicht gespeichert werden.');
+                                                await load(showLoading: false);
+                                              } catch (error) {
+                                                if (mounted) AppFeedback.showSnackBar(context, SnackBar(content: Text('Rezeptauswahl konnte nicht gespeichert werden: $error')));
+                                              }
+                                            },
+                                          ),
+                                          title: Text(plan.displayTitle),
+                                          trailing: IconButton(
+                                            tooltip: 'Offene Zutaten dieses Rezepts teilen',
+                                            onPressed: _items.any((item) =>
+                                                    item.planId == plan.id && !item.checked)
+                                                ? () => _shareRecipeShoppingList(plan)
+                                                : null,
+                                            icon: const Icon(Icons.share_rounded),
+                                            color: AppDesign.iconGold,
+                                          ),
+                                          subtitle: _menuServingsRow(plan),
+                                        ),
+                                      ],
                                     ])
                                     .toList(),
                               ),
