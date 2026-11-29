@@ -586,6 +586,16 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
     );
   }
 
+  Future<void> _shareMenuShoppingList(TodayPlan plan) async {
+    final items = _items.where((item) => item.planId == plan.id);
+    await _shareShoppingItems(
+      items: items,
+      title: 'Meine Menü-Einkaufsliste',
+      subtitle: _menuShareSubtitle(plan),
+      servings: plan.servings,
+    );
+  }
+
   Future<void> _updatePlanServings(TodayPlan plan, int servings) async {
     if (servings < 1) return;
     try {
@@ -1004,7 +1014,9 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
                                 // The user-facing label adds context below.
                                 subtitle: _isDayCompleted(day)
                                     ? const Text('Erledigt · Einkauf erledigt')
-                                    : null,
+                                    : _plansFor(day).any((plan) => plan.menuCourses.isNotEmpty)
+                                        ? const Text('Menü')
+                                        : null,
                                 trailing: _isDayCompleted(day)
                                     ? const Icon(
                                         Icons.check_circle_rounded,
