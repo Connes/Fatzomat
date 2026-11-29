@@ -44,12 +44,43 @@ class TodayPlan {
       if (courses is! List) return const [];
       return courses
           .whereType<Map>()
-          .map((course) => Map<String, dynamic>.from(course))
+          .map((course) {
+            final item = Map<String, dynamic>.from(course);
+            item['cooked'] = isMenuRecipeCooked(item['recipe_id']?.toString() ?? '');
+            item['selected'] = item['selected'] != false;
+            return item;
+          })
           .toList(growable: false);
     } catch (_) {
       return const [];
     }
   }
+
+  bool get mainShoppingSelected {
+    final raw = decisionValue?.trim() ?? '';
+    if (raw.isEmpty || !raw.startsWith('{')) return true;
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is! Map || decoded['main_selected'] != false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  bool isMenuRecipeCooked(String recipeId) {
+    final raw = decisionValue?.trim() ?? '';
+    if (raw.isEmpty || !raw.startsWith('{')) return false;
+    try {
+      final decoded = jsonDecode(raw);
+      final cooked = decoded is Map ? decoded['cooked_recipe_ids'] : null;
+      return cooked is List && cooked.any((id) => id.toString() == recipeId);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool isMenuCourseSelected(Map<String, dynamic> course) =>
+      course['selected'] != false;
 
   Map<String, dynamic> get restaurantData {
     if (decisionType != 'dine_out' || decisionValue == null) return const <String, dynamic>{};

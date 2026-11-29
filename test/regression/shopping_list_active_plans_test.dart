@@ -63,7 +63,8 @@ void main() {
     expect(page, contains('_items.any((item) => item.planId == plan.id)'));
     expect(page, contains('_selected.removeWhere((key) =>'));
     expect(page, contains('!_isDayCompleted(day)'));
-    expect(page, contains('onChanged: _isDayCompleted(day)'));
+    expect(page, contains('onChanged: (value) => setState(() {'));
+    expect(page, contains('value: _selected.contains(_key(day))'));
     expect(page, contains("'\${selectedDays.length} von \${activeDays.length} Tagen ausgewählt'"));
     expect(page, contains('await load(showLoading: false);'));
     expect(page, contains('_isDayCompleted(day)'));

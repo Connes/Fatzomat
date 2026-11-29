@@ -666,3 +666,14 @@ Die vorherige Sonderdarstellung für genau ein Rezept wurde verworfen. Die Einka
 - Erfolgreiche Auswahl/Speicherung beendet den Pfad; ein Abbruch im Bestätigungsdialog lässt ihn unverändert aktiv. Es werden keine Zwischenschritte für eine spätere Fortsetzung gespeichert.
 - Regressionstest `test/regression/flow_guard_test.dart` prüft den zentralen Zustand, Bestätigen/Ablehnen, den Schutz der Wurzel und normale Navigation über interne Kindseiten. `global_navigation_persistence_test.dart` prüft die Absicherung der unteren Navigation.
 - Branch `feat/guarded-editing-paths`; PR #471. Pflicht-CI für den aktuellen PR-Head erneut ausführen und vollständig abwarten; kein Merge ohne Repository-Hygiene, Analyze, Tests und iOS-Build. Android-Gerätetest bleibt nach Merge erforderlich.
+
+
+## Mehrgängige Tagesmenüs: Einkauf und Kochfortschritt (2026-11-29)
+
+- Persönliche Tagesmenüs behalten eine Tagesentscheidung als gemeinsamen Container; Hauptgericht, Vorspeise und Nachtisch werden als einzelne Rezeptgänge geführt.
+- Die Einkaufsliste erzeugt Zutatenzeilen für alle ausgewählten Gänge. Tag-Auswahl zeigt die Liste nur an; sie ist kein Erledigt-Status. Hauptgericht und optionale Gänge können unabhängig für den Einkauf ausgewählt werden. Zutaten bleiben einzeln abhackbar.
+- Die Einkaufszeilen verwenden getrennte Quellen (`recipe`, `menu:starter`, `menu:dessert`), damit Auswahländerungen nur die Zutaten des jeweiligen Gangs betreffen und die bestehende Aggregation weiterhin funktioniert.
+- Gänge können einzeln gekocht werden. Der Kochfortschritt wird in `decision_value.cooked_recipe_ids` gespeichert; der Tagesplan bleibt `planned`, bis Hauptgericht und alle ausgewählten Menü-Gänge gekocht sind. Erst dann wird der Tagesplan `cooked` und die Einkaufszeilen werden entfernt.
+- Die Menü-Migration `supabase/migrations/20261129120000_personal_multi_course_menu_lifecycle.sql` erweitert die idempotente Zutatenreparatur, ergänzt RPCs für Gang-Auswahl und Gangabschluss und skaliert alle ausgewählten Gänge bei Änderung der Personenzahl neu.
+- Flutter-Regressionstests decken Menü-Metadaten, Auswahl, Teilabschluss und Einkaufsauswahl ab.
+- Supabase-Migration muss in der Zielumgebung angewendet werden. Ein GitHub-Merge allein deployed keine Datenbankänderungen.
