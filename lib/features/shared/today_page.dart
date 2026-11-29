@@ -1644,7 +1644,7 @@ class _TodayResultCard extends StatelessWidget {
               ),
               _TodayDecisionCardActions(
                 isCompleted: plan.status == 'cooked',
-                onShare: onShareMenu == null ? onShare : null,
+                onShare: onShare,
                 onCancel: onCancel,
               ),
             ],
