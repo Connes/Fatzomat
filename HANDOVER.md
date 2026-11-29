@@ -677,3 +677,5 @@ Die vorherige Sonderdarstellung für genau ein Rezept wurde verworfen. Die Einka
 - Die Menü-Migration `supabase/migrations/20261129120000_personal_multi_course_menu_lifecycle.sql` erweitert die idempotente Zutatenreparatur, ergänzt RPCs für Gang-Auswahl und Gangabschluss und skaliert alle ausgewählten Gänge bei Änderung der Personenzahl neu.
 - Flutter-Regressionstests decken Menü-Metadaten, Auswahl, Teilabschluss und Einkaufsauswahl ab.
 - Supabase-Migration muss in der Zielumgebung angewendet werden. Ein GitHub-Merge allein deployed keine Datenbankänderungen.
+
+- Security-Follow-up: `supabase/migrations/20261129180000_harden_personal_menu_rpc_security.sql` setzt Gang-Auswahl und Kochfortschritt auf `SECURITY INVOKER`; der finale Tagesabschluss delegiert an den bestehenden Status-RPC. Beide Migrationen sind im verbundenen Supabase-Projekt MVP angewendet und per Rollback-Transaktionstest geprüft.
