@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_feedback.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/widgets/together_scaffold.dart';
 import '../../core/widgets/together_background.dart';
@@ -420,6 +421,32 @@ class _TodayPageState extends State<TodayPage> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _shareMenu() async {
+    final current = plan;
+    if (current == null || !current.isRecipe || current.menuCourses.isEmpty) return;
+    final starters = current.menuCourses.where((course) =>
+        course['course'] == 'starter' && course['selected'] != false).toList();
+    final desserts = current.menuCourses.where((course) =>
+        course['course'] == 'dessert' && course['selected'] != false).toList();
+    final lines = <String>[
+      'Mein Menü für heute',
+      '',
+      if (starters.isNotEmpty) ...[
+        'Vorspeise',
+        ...starters.map((course) => '• ${course['name'] ?? 'Rezept'}'),
+        '',
+      ],
+      'Hauptspeise',
+      '• ${current.name}',
+      if (desserts.isNotEmpty) ...[
+        '',
+        'Nachtisch',
+        ...desserts.map((course) => '• ${course['name'] ?? 'Rezept'}'),
+      ],
+    ];
+    await SharePlus.instance.share(ShareParams(text: lines.join('\\n')));
+  }
+
   Future<void> _shareTodayDecision() async {
     if (_loadingDecisionMessage || plan == null || plan!.status == 'cooked') return;
     setState(() => _loadingDecisionMessage = true);
@@ -801,6 +828,7 @@ class _TodayPageState extends State<TodayPage> with WidgetsBindingObserver {
                               onEditDecision: _editTodayDecision,
                               onCancel: removeTodayPlan,
                               onShare: plan!.status == 'cooked' || plan!.isShared ? null : _shareTodayDecision,
+                              onShareMenu: plan!.menuCourses.isEmpty ? null : _shareMenu,
                               onOpenOrder: plan!.decisionType == 'order' && plan!.status != 'cooked'
                                   ? () {
                                       Navigator.push(
@@ -1486,6 +1514,7 @@ class _TodayResultCard extends StatelessWidget {
   final VoidCallback onOpenDecisionTitle;
   final VoidCallback onCancel;
   final VoidCallback? onShare;
+  final VoidCallback? onShareMenu;
 
   const _TodayResultCard({
     required this.plan,
@@ -1496,6 +1525,7 @@ class _TodayResultCard extends StatelessWidget {
     required this.onOpenDecisionTitle,
     required this.onCancel,
     required this.onShare,
+    required this.onShareMenu,
   });
 
   @override
@@ -1592,6 +1622,7 @@ class _TodayResultCard extends StatelessWidget {
                 image: image,
                 isShared: plan.isSharedAccepted,
                 onEditDecision: onEditDecision,
+                onShareMenu: onShareMenu,
               ),
               Expanded(
                 child: _TodayDecisionCardContent(
@@ -1631,12 +1662,14 @@ class _TodayDecisionCardHeader extends StatelessWidget {
   final Widget image;
   final bool isShared;
   final VoidCallback? onEditDecision;
+  final VoidCallback? onShareMenu;
 
   const _TodayDecisionCardHeader({
     required this.modeLabel,
     required this.image,
     required this.isShared,
     required this.onEditDecision,
+    required this.onShareMenu,
   });
 
   @override
@@ -1653,7 +1686,7 @@ class _TodayDecisionCardHeader extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: onEditDecision != null ? 34 : 8),
+                  padding: EdgeInsets.symmetric(horizontal: (onEditDecision != null || onShareMenu != null) ? 34 : 8),
                   child: Text(
                     modeLabel,
                     textAlign: TextAlign.center,
@@ -1665,6 +1698,19 @@ class _TodayDecisionCardHeader extends StatelessWidget {
                       ),
                   ),
                 ),
+                if (onShareMenu != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: IconButton(
+                      tooltip: 'Gesamtes Menü teilen',
+                      onPressed: onShareMenu,
+                      icon: const Icon(Icons.ios_share_rounded, size: 20),
+                      color: AppDesign.primaryDark,
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(width: 32, height: 28),
+                    ),
+                  ),
                 if (onEditDecision != null)
                   Align(
                     alignment: Alignment.centerRight,
@@ -1672,13 +1718,13 @@ class _TodayDecisionCardHeader extends StatelessWidget {
                       tooltip: 'Tagesentscheidung ändern',
                       onPressed: onEditDecision,
                       icon: const Icon(Icons.edit_outlined, size: 20),
-                      color: AppDesign.primaryDark,
+                      color: onShareMenu != null ? AppDesign.iconGold : AppDesign.primaryDark,
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints.tightFor(width: 32, height: 28),
                     ),
                   ),
-                if (isShared)
+                if (isShared && onShareMenu == null)
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
