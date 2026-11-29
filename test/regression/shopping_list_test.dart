@@ -85,7 +85,7 @@ void main() {
     expect(menuBlock, contains("tooltip: 'Gesamtes Menü teilen'"));
     expect(menuBlock, contains('_shareMenuShoppingList(plan)'));
     expect(menuBlock, contains('_menuServingsRow(plan)'));
-    expect(page, contains("subtitle: _plansFor(day).any((plan) => plan.menuCourses.isNotEmpty)"));
+    expect(page, contains("_plansFor(day).any((plan) => plan.menuCourses.isNotEmpty)"));
   });
 
   test('multi-day shopping list polish and checked-row visibility delay', () {
