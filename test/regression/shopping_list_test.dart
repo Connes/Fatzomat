@@ -81,7 +81,7 @@ void main() {
     expect(menuTile, contains('controlAffinity: ListTileControlAffinity.leading'));
     expect(menuTile, contains('title: Text('));
     expect(menuBlock, contains("child: Text(\n                                              'Menü'"));
-    expect(menuBlock, contains("'Hauptgang · ${plan.name}'"));
+    expect(menuBlock, contains(r"'Hauptgang · ${plan.name}'"));
     expect(menuBlock, contains("tooltip: 'Gesamtes Menü teilen'"));
     expect(menuBlock, contains('_shareMenuShoppingList(plan)'));
     expect(menuBlock, contains('_menuServingsRow(plan)'));
