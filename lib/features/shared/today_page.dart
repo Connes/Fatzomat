@@ -1704,8 +1704,8 @@ class _TodayDecisionCardHeader extends StatelessWidget {
                     child: IconButton(
                       tooltip: 'Gesamtes Menü teilen',
                       onPressed: onShareMenu,
-                      icon: const Icon(Icons.ios_share_rounded, size: 20),
-                      color: AppDesign.primaryDark,
+                      icon: const Icon(Icons.share_rounded, size: 20),
+                      color: AppDesign.iconGold,
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints.tightFor(width: 32, height: 28),
