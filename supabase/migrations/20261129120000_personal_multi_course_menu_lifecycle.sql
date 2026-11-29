@@ -112,7 +112,7 @@ CREATE OR REPLACE FUNCTION public.set_personal_menu_recipe_shopping_selected(
   p_plan_id uuid, p_recipe_id uuid, p_selected boolean
 ) RETURNS boolean
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
@@ -234,7 +234,7 @@ CREATE OR REPLACE FUNCTION public.mark_personal_menu_recipe_cooked(
   p_plan_id uuid, p_recipe_id uuid
 ) RETURNS boolean
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
@@ -275,15 +275,15 @@ BEGIN
   FROM jsonb_array_elements_text(all_recipe_ids) AS recipe_ids(recipe_id);
 
   UPDATE public.personal_today_plans
-  SET decision_value = metadata::text,
-      status = CASE WHEN coalesce(all_cooked, false) THEN 'cooked' ELSE 'planned' END,
-      updated_at = now()
-  WHERE id = p_plan_id;
+  SET decision_value = metadata::text, updated_at = now()
+  WHERE id = p_plan_id AND user_id = uid;
 
   IF coalesce(all_cooked, false) THEN
-    DELETE FROM public.shopping_items WHERE personal_today_plan_id = p_plan_id;
-    INSERT INTO public.personal_decision_history(user_id, plan_id, recipe_id, action, source)
-    VALUES(uid, p_plan_id, plan_row.recipe_id, 'status_changed', 'today');
+    -- Reuse the existing, owner-checked lifecycle RPC for the final day
+    -- transition, shopping cleanup and decision-history entry.
+    IF NOT public.update_personal_today_status(p_plan_id, 'cooked') THEN
+      RAISE EXCEPTION 'Tagesentscheidung konnte nicht abgeschlossen werden.';
+    END IF;
   END IF;
   RETURN true;
 END;
