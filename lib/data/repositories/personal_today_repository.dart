@@ -282,14 +282,60 @@ class PersonalTodayRepository {
     return labels;
   }
 
-  /// Stores optional starter and dessert selections on an existing recipe plan.
+  /// Stores optional starter and dessert selections without discarding
+  /// existing shopping choices or cooking progress for recipes that remain.
   Future<void> saveMenuCourses(String planId, List<Map<String, dynamic>> courses) async {
+    final current = await client
+        .from('personal_today_plans')
+        .select('recipe_id,decision_value')
+        .eq('id', planId)
+        .maybeSingle();
+    final currentValue = current?['decision_value']?.toString();
+    Map<String, dynamic> previous = const {};
+    if (currentValue != null && currentValue.trim().startsWith('{')) {
+      try {
+        final decoded = jsonDecode(currentValue);
+        if (decoded is Map) previous = Map<String, dynamic>.from(decoded);
+      } catch (_) {
+        previous = const {};
+      }
+    }
+
+    final previousCourses = <String, Map<String, dynamic>>{};
+    final rawCourses = previous['courses'];
+    if (rawCourses is List) {
+      for (final raw in rawCourses.whereType<Map>()) {
+        final course = Map<String, dynamic>.from(raw);
+        final id = course['recipe_id']?.toString();
+        if (id != null && id.isNotEmpty) previousCourses[id] = course;
+      }
+    }
+    final selectedCourses = courses.map((course) {
+      final id = course['recipe_id']?.toString() ?? '';
+      final oldCourse = previousCourses[id];
+      return <String, dynamic>{
+        ...course,
+        'selected': course['selected'] ?? oldCourse?['selected'] ?? true,
+      };
+    }).toList(growable: false);
+
+    final retainedRecipeIds = <String>{
+      if (current?['recipe_id'] != null) current!['recipe_id'].toString(),
+      ...selectedCourses.map((course) => course['recipe_id'].toString()),
+    };
+    final previousCooked = previous['cooked_recipe_ids'];
+    final cookedRecipeIds = previousCooked is List
+        ? previousCooked.map((id) => id.toString()).where(retainedRecipeIds.contains).toList()
+        : <String>[];
+
     final payload = courses.isEmpty
         ? null
         : <String, dynamic>{
             'type': 'fatzomat_menu',
             'version': 1,
-            'courses': courses,
+            'main_selected': previous['main_selected'] != false,
+            'cooked_recipe_ids': cookedRecipeIds,
+            'courses': selectedCourses,
           };
     await client
         .from('personal_today_plans')
@@ -321,6 +367,30 @@ class PersonalTodayRepository {
     if (result != true) {
       throw StateError('Die Einkaufsliste konnte nicht als erledigt gespeichert werden.');
     }
+  }
+
+  Future<bool> setMenuRecipeShoppingSelected({
+    required String planId,
+    required String recipeId,
+    required bool selected,
+  }) async {
+    final result = await client.rpc('set_personal_menu_recipe_shopping_selected', params: {
+      'p_plan_id': planId,
+      'p_recipe_id': recipeId,
+      'p_selected': selected,
+    });
+    return result == true;
+  }
+
+  Future<bool> markMenuRecipeCooked({
+    required String planId,
+    required String recipeId,
+  }) async {
+    final result = await client.rpc('mark_personal_menu_recipe_cooked', params: {
+      'p_plan_id': planId,
+      'p_recipe_id': recipeId,
+    });
+    return result == true;
   }
 
   Future<bool> updateStatus(String planId, String status) async {

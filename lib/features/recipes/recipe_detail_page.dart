@@ -74,9 +74,15 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       int? loadedPlanServings;
       try {
         final today = await personalToday.todayPlan(date: widget.planDate);
-        selectedForToday = today?.isRecipe == true &&
-            today?.recipeId == widget.recipeId &&
-            today?.status != 'cooked';
+        if (today != null) {
+          final isSelectedMenuRecipe = today.isRecipe &&
+              (today.recipeId == widget.recipeId ||
+                  today.menuCourses.any((course) =>
+                      course['recipe_id']?.toString() == widget.recipeId));
+          selectedForToday = isSelectedMenuRecipe &&
+              today.status != 'cooked' &&
+              !today.isMenuRecipeCooked(widget.recipeId);
+        }
         if (selectedForToday) {
           loadedPlanServings = today!.servings;
         }
@@ -163,7 +169,13 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     }
     try {
       final today = await personalToday.todayPlan(date: widget.planDate);
-      if (today == null || !today.isRecipe || today.recipeId != widget.recipeId) {
+      final isMenuRecipe = today != null &&
+          today.isRecipe &&
+          (today.recipeId == widget.recipeId ||
+              today.menuCourses.any((course) =>
+                  course['recipe_id']?.toString() == widget.recipeId));
+      if (today == null || !isMenuRecipe || today.status == 'cooked' ||
+          today.isMenuRecipeCooked(widget.recipeId)) {
         if (mounted) {
           AppFeedback.showSnackBar(context, 
             const SnackBar(content: Text('Dieses Rezept ist nicht mehr für heute eingeplant.')),
@@ -172,7 +184,12 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
         return;
       }
       setState(() => working = true);
-      final updated = await personalToday.updateStatus(today.id, 'cooked');
+      final updated = today.menuCourses.isEmpty
+          ? await personalToday.updateStatus(today.id, 'cooked')
+          : await personalToday.markMenuRecipeCooked(
+              planId: today.id,
+              recipeId: widget.recipeId,
+            );
       if (!updated) throw StateError('Das Rezept konnte nicht als gekocht markiert werden.');
       if (!mounted) return;
       setState(() {

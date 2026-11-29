@@ -411,9 +411,7 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
           ..addAll(sharedPlanIds);
         final activeDays = _activeDays;
         final activeKeys = activeDays.map(_key).toSet();
-        _selected.removeWhere((key) =>
-            !activeKeys.contains(key) ||
-            activeDays.any((day) => _key(day) == key && _isDayCompleted(day)));
+        _selected.removeWhere((key) => !activeKeys.contains(key));
         if (_selected.isEmpty && activeDays.isNotEmpty) {
           final firstIncompleteDay = activeDays.where((day) => !_isDayCompleted(day));
           _selected.add(_key(firstIncompleteDay.isNotEmpty ? firstIncompleteDay.first : activeDays.first));
@@ -446,6 +444,45 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
   List<TodayPlan> _plansFor(DateTime day) {
     final index = _days.indexWhere((d) => _key(d) == _key(day));
     return index < 0 || index >= _plans.length ? const [] : _plans[index];
+  }
+
+  Widget _menuCourseTile(TodayPlan plan, Map<String, dynamic> course) {
+    final recipeId = course['recipe_id']?.toString() ?? '';
+    final cooked = plan.isMenuRecipeCooked(recipeId);
+    return CheckboxListTile(
+      contentPadding: const EdgeInsets.fromLTRB(48, 0, 16, 0),
+      dense: true,
+      value: plan.isMenuCourseSelected(course),
+      onChanged: (value) async {
+        if (value == null || recipeId.isEmpty) return;
+        try {
+          final updated = await _repo.setMenuRecipeShoppingSelected(
+            planId: plan.id,
+            recipeId: recipeId,
+            selected: value,
+          );
+          if (!updated) throw StateError('Die Rezeptauswahl konnte nicht gespeichert werden.');
+          await load(showLoading: false);
+        } catch (error) {
+          if (mounted) {
+            AppFeedback.showSnackBar(
+              context,
+              SnackBar(content: Text('Rezeptauswahl konnte nicht gespeichert werden: $error')),
+            );
+          }
+        }
+      },
+      title: Text(
+        '${course['course'] == 'starter' ? 'Vorspeise' : 'Nachtisch'} · ${course['name'] ?? 'Rezept'}',
+        style: TextStyle(
+          color: cooked ? AppDesign.secondaryText : AppDesign.text,
+          decoration: cooked ? TextDecoration.lineThrough : null,
+        ),
+      ),
+      secondary: cooked
+          ? const Icon(Icons.check_circle_rounded, color: AppDesign.primaryDark)
+          : null,
+    );
   }
 
   String _categoryName(String category) =>
@@ -588,6 +625,27 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
     }
   }
 
+  bool _isShoppingItemSelected(ShoppingItem item) {
+    TodayPlan? plan;
+    for (final candidate in _plans.expand((day) => day)) {
+      if (candidate.id == item.planId) {
+        plan = candidate;
+        break;
+      }
+    }
+    if (plan == null) return true;
+    if (item.source == 'recipe') return plan.mainShoppingSelected;
+    if (item.source.startsWith('menu:')) {
+      final courseName = item.source.substring('menu:'.length);
+      for (final course in plan.menuCourses) {
+        if (course['course']?.toString() == courseName) {
+          return plan.isMenuCourseSelected(course);
+        }
+      }
+    }
+    return true;
+  }
+
   bool _isDayCompleted(DateTime day) {
     final plans = _plansFor(day).where((plan) => plan.isRecipe &&
         _items.any((item) => item.planId == plan.id)).toList();
@@ -703,11 +761,11 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
     // The aggregate list is independent of the day ExpansionTiles. Hide it
     // when every selected day is completed and collapsed; reopening a completed
     // day header makes the saved ingredients visible again.
-    final shouldShowAggregatedList = selectedDays.isNotEmpty && selectedDays.any(
-      (day) => !_isDayCompleted(day) || _expanded.contains(_key(day)),
-    );
+    // The day checkbox selects which shopping list is displayed. It is not
+    // a completion control, so completed shopping days remain inspectable.
+    final shouldShowAggregatedList = selectedDays.isNotEmpty;
     final visibleItems = _items
-        .where((item) => selectedPlanIds.contains(item.planId))
+        .where((item) => selectedPlanIds.contains(item.planId) && _isShoppingItemSelected(item))
         .toList(growable: false);
     final aggregated = _aggregator.aggregate(visibleItems);
     final filteredItems = _showOnlyOpen
@@ -866,11 +924,9 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
                                   }
                                 }),
                                 leading: Checkbox(
-                                  value: !_isDayCompleted(day) && _selected.contains(_key(day)),
+                                  value: _selected.contains(_key(day)),
                                   activeColor: AppDesign.primaryDark,
-                                  onChanged: _isDayCompleted(day)
-                                      ? null
-                                      : (value) => setState(() {
+                                  onChanged: (value) => setState(() {
                                             if (value == true) {
                                               _selected.add(_key(day));
                                             } else {
@@ -914,18 +970,50 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
                                     ? const <Widget>[]
                                     : _plansFor(day)
                                     .where((plan) => plan.isRecipe && plan.status == 'planned')
-                                    .map((plan) => ListTile(
+                                    .expand((plan) => <Widget>[
+                                      ...plan.menuCourses
+                                          .where((course) => course['course'] == 'starter')
+                                          .map((course) => _menuCourseTile(plan, course)),
+                                      ListTile(
                                           contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                                          leading: Checkbox(
+                                            value: plan.mainShoppingSelected,
+                                            onChanged: (value) async {
+                                              if (value == null || plan.recipeId == null) return;
+                                              try {
+                                                final updated = await _repo.setMenuRecipeShoppingSelected(
+                                                  planId: plan.id,
+                                                  recipeId: plan.recipeId!,
+                                                  selected: value,
+                                                );
+                                                if (!updated) throw StateError('Die Rezeptauswahl konnte nicht gespeichert werden.');
+                                                await load(showLoading: false);
+                                              } catch (error) {
+                                                if (mounted) AppFeedback.showSnackBar(context, SnackBar(content: Text('Rezeptauswahl konnte nicht gespeichert werden: $error')));
+                                              }
+                                            },
+                                          ),
                                           title: Row(
                                             children: [
                                               Expanded(
                                                 child: Text(
-                                                  plan.displayTitle,
+                                                  plan.menuCourses.isNotEmpty
+                                                      ? 'Hauptgang · ${plan.name}'
+                                                      : plan.displayTitle,
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
-                                                  style: const TextStyle(color: AppDesign.text),
+                                                  style: TextStyle(
+                                                    color: plan.isMenuRecipeCooked(plan.recipeId ?? '')
+                                                        ? AppDesign.secondaryText
+                                                        : AppDesign.text,
+                                                    decoration: plan.isMenuRecipeCooked(plan.recipeId ?? '')
+                                                        ? TextDecoration.lineThrough
+                                                        : null,
+                                                  ),
                                                 ),
                                               ),
+                                              if (plan.isMenuRecipeCooked(plan.recipeId ?? ''))
+                                                const Icon(Icons.check_circle_rounded, color: AppDesign.primaryDark, size: 18),
                                               IconButton(
                                                 tooltip: 'Offene Zutaten dieses Rezepts teilen',
                                                 onPressed: _items.any((item) =>
@@ -967,7 +1055,11 @@ class _MultiDayShoppingListPageState extends State<MultiDayShoppingListPage> wit
                                               ),
                                             ],
                                           ),
-                                        ))
+                                        ),
+                                      ...plan.menuCourses
+                                          .where((course) => course['course'] == 'dessert')
+                                          .map((course) => _menuCourseTile(plan, course)),
+                                    ])
                                     .toList(),
                               ),
                             ),

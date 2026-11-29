@@ -26,6 +26,8 @@ void main() {
     expect(plan.menuCourses, hasLength(2));
     expect(plan.menuCourses.first['name'], 'Bruschetta');
     expect(plan.menuCourses.last['course'], 'dessert');
+    expect(plan.menuCourses.first['selected'], isTrue);
+    expect(plan.menuCourses.first['cooked'], isFalse);
   });
 
   test('TodayPlan ignores non-menu decision values', () {
