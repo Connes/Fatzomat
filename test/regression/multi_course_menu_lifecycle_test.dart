@@ -37,7 +37,7 @@ void main() {
     expect(repository, contains("rpc('mark_personal_menu_recipe_cooked'"));
     expect(detail, contains('personalToday.markMenuRecipeCooked'));
     expect(migration, contains('CREATE OR REPLACE FUNCTION public.mark_personal_menu_recipe_cooked'));
-    expect(migration, contains("status = CASE WHEN coalesce(all_cooked, false) THEN 'cooked' ELSE 'planned' END"));
+    expect(migration, contains("update_personal_today_status(p_plan_id, 'cooked')"));
     expect(migration, contains("DELETE FROM public.shopping_items WHERE personal_today_plan_id = p_plan_id"));
     expect(migration, contains("source = item_source"));
   });

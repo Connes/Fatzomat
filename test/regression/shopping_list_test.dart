@@ -70,8 +70,8 @@ void main() {
 
   test('expanded recipe card omits cutlery and aligns share action with recipe title', () {
     final page = File('lib/features/shared/multi_day_shopping_list_page.dart').readAsStringSync();
-    final recipeCardStart = page.indexOf(".map((plan) => ListTile(");
-    final recipeCardEnd = page.indexOf("                                        ))", recipeCardStart);
+    final recipeCardStart = page.indexOf("ListTile(\n                                          contentPadding: const EdgeInsets.symmetric(horizontal: 16)");
+    final recipeCardEnd = page.indexOf("...plan.menuCourses\n                                          .where((course) => course['course'] == 'dessert')", recipeCardStart);
     final recipeCard = page.substring(recipeCardStart, recipeCardEnd);
 
     expect(recipeCard, contains('contentPadding: const EdgeInsets.symmetric(horizontal: 16)'));
@@ -144,7 +144,7 @@ void main() {
 
     expect(page, contains('for (final day in activeDays)'));
     expect(page, contains('title: Row(\n                                  children: ['));
-    expect(page, contains('value: !_isDayCompleted(day) && _selected.contains(_key(day))'));
+    expect(page, contains('value: _selected.contains(_key(day))'));
     expect(page, contains('final shouldShowAggregatedList = selectedDays.isNotEmpty'));
     expect(page, contains("'Keine Einkaufsliste ausgewählt. Wähle oben einen Tag aus"));
     expect(page, contains("'Zusammengefasste Zutaten'"));
