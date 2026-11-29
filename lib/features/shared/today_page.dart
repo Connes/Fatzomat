@@ -1685,7 +1685,7 @@ class _TodayDecisionCardHeader extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: onEditDecision != null ? 34 : 8),
+                  padding: EdgeInsets.symmetric(horizontal: (onEditDecision != null || onShareMenu != null) ? 34 : 8),
                   child: Text(
                     modeLabel,
                     textAlign: TextAlign.center,
