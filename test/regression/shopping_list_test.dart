@@ -68,7 +68,7 @@ void main() {
     expect(migration, contains('shopping personal insert'));
   });
 
-  test('menu courses share a consistent checkbox layout and share the complete menu', () {
+  test('menu courses use stacked headings, aligned checkboxes and a trailing share action', () {
     final page = File('lib/features/shared/multi_day_shopping_list_page.dart').readAsStringSync();
     final menuTileStart = page.indexOf('Widget _menuCourseTile(');
     final menuTileEnd = page.indexOf('String _menuShareSubtitle(', menuTileStart);
@@ -76,15 +76,21 @@ void main() {
     final menuBlockStart = page.indexOf("if (plan.menuCourses.isNotEmpty)");
     final menuBlockEnd = page.indexOf("] else ...[", menuBlockStart);
     final menuBlock = page.substring(menuBlockStart, menuBlockEnd);
+    final servingsStart = page.indexOf('Widget _menuServingsRow(');
+    final servingsEnd = page.indexOf('String _categoryName(', servingsStart);
+    final servings = page.substring(servingsStart, servingsEnd);
 
-    expect(menuTile, contains('contentPadding: const EdgeInsets.symmetric(horizontal: 16)'));
-    expect(menuTile, contains('controlAffinity: ListTileControlAffinity.leading'));
-    expect(menuTile, contains('title: Text('));
-    expect(menuBlock, contains("child: Text(\n                                              'Menü'"));
-    expect(menuBlock, contains(r"'Hauptgang · ${plan.name}'"));
-    expect(menuBlock, contains("tooltip: 'Gesamtes Menü teilen'"));
-    expect(menuBlock, contains('_shareMenuShoppingList(plan)'));
+    expect(menuTile, contains('contentPadding: const EdgeInsets.only(left: 28, right: 16)'));
+    expect(menuTile, contains('fontWeight: FontWeight.w700'));
+    expect(menuTile, contains('recipeName'));
+    expect(menuTile, contains('isMainCourse'));
+    expect(menuBlock, isNot(contains("child: Text(\\n                                              'Menü'")));
+    expect(menuBlock, contains('_menuCourseTile(\n                                          plan,'));
     expect(menuBlock, contains('_menuServingsRow(plan)'));
+    expect(menuBlock, isNot(contains('trailing: IconButton(')));
+    expect(servings, contains('child: Center('));
+    expect(servings, contains("tooltip: 'Gesamtes Menü teilen'"));
+    expect(servings, contains('_shareMenuShoppingList(plan)'));
     expect(page, contains("_plansFor(day).any((plan) => plan.menuCourses.isNotEmpty)"));
   });
 
