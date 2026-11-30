@@ -68,22 +68,24 @@ void main() {
     expect(migration, contains('shopping personal insert'));
   });
 
-  test('expanded recipe card omits cutlery and aligns share action with recipe title', () {
+  test('menu courses share a consistent checkbox layout and share the complete menu', () {
     final page = File('lib/features/shared/multi_day_shopping_list_page.dart').readAsStringSync();
-    final recipeCardStart = page.indexOf("ListTile(\n                                          contentPadding: const EdgeInsets.symmetric(horizontal: 16)");
-    final recipeCardEnd = page.indexOf("...plan.menuCourses\n                                          .where((course) => course['course'] == 'dessert')", recipeCardStart);
-    final recipeCard = page.substring(recipeCardStart, recipeCardEnd);
+    final menuTileStart = page.indexOf('Widget _menuCourseTile(');
+    final menuTileEnd = page.indexOf('String _menuShareSubtitle(', menuTileStart);
+    final menuTile = page.substring(menuTileStart, menuTileEnd);
+    final menuBlockStart = page.indexOf("if (plan.menuCourses.isNotEmpty)");
+    final menuBlockEnd = page.indexOf("] else ...[", menuBlockStart);
+    final menuBlock = page.substring(menuBlockStart, menuBlockEnd);
 
-    expect(recipeCard, contains('contentPadding: const EdgeInsets.symmetric(horizontal: 16)'));
-    expect(recipeCard, contains('title: Row('));
-    expect(recipeCard, contains('Expanded('));
-    expect(recipeCard, contains('constraints: const BoxConstraints(minWidth: 40, minHeight: 40)'));
-    expect(recipeCard, contains("tooltip: 'Offene Zutaten dieses Rezepts teilen'"));
-    expect(recipeCard, contains('icon: const Icon(Icons.share_rounded)'));
-    expect(recipeCard, contains('leading: Checkbox('));
-    expect(recipeCard, isNot(contains('Icons.restaurant_menu_rounded')));
-    expect(recipeCard, isNot(contains('trailing:')));
-    expect(recipeCard, contains('subtitle: Row('));
+    expect(menuTile, contains('contentPadding: const EdgeInsets.symmetric(horizontal: 16)'));
+    expect(menuTile, contains('controlAffinity: ListTileControlAffinity.leading'));
+    expect(menuTile, contains('title: Text('));
+    expect(menuBlock, contains("child: Text(\n                                              'Menü'"));
+    expect(menuBlock, contains(r"'Hauptgang · ${plan.name}'"));
+    expect(menuBlock, contains("tooltip: 'Gesamtes Menü teilen'"));
+    expect(menuBlock, contains('_shareMenuShoppingList(plan)'));
+    expect(menuBlock, contains('_menuServingsRow(plan)'));
+    expect(page, contains("_plansFor(day).any((plan) => plan.menuCourses.isNotEmpty)"));
   });
 
   test('multi-day shopping list polish and checked-row visibility delay', () {
