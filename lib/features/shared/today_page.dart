@@ -428,22 +428,6 @@ class _TodayPageState extends State<TodayPage> with WidgetsBindingObserver {
         course['course'] == 'starter' && course['selected'] != false).toList();
     final desserts = current.menuCourses.where((course) =>
         course['course'] == 'dessert' && course['selected'] != false).toList();
-    final lines = <String>[
-      'Mein Menü für heute',
-      '',
-      if (starters.isNotEmpty) ...[
-        'Vorspeise',
-        ...starters.map((course) => '• ${course['name'] ?? 'Rezept'}'),
-        '',
-      ],
-      'Hauptspeise',
-      '• ${current.name}',
-      if (desserts.isNotEmpty) ...[
-        '',
-        'Nachtisch',
-        ...desserts.map((course) => '• ${course['name'] ?? 'Rezept'}'),
-      ],
-    ];
     final message = [
       '*Mein Menü für heute*',
       '',
