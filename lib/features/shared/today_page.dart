@@ -428,23 +428,23 @@ class _TodayPageState extends State<TodayPage> with WidgetsBindingObserver {
         course['course'] == 'starter' && course['selected'] != false).toList();
     final desserts = current.menuCourses.where((course) =>
         course['course'] == 'dessert' && course['selected'] != false).toList();
-    final lines = <String>[
-      'Mein Menü für heute',
+    final message = [
+      '*Mein Menü für heute*',
       '',
       if (starters.isNotEmpty) ...[
-        'Vorspeise',
+        '*Vorspeise*',
         ...starters.map((course) => '• ${course['name'] ?? 'Rezept'}'),
         '',
       ],
-      'Hauptspeise',
+      '*Hauptspeise*',
       '• ${current.name}',
       if (desserts.isNotEmpty) ...[
         '',
-        'Nachtisch',
+        '*Nachtisch*',
         ...desserts.map((course) => '• ${course['name'] ?? 'Rezept'}'),
       ],
-    ];
-    await SharePlus.instance.share(ShareParams(text: lines.join('\\n')));
+    ].join('\n');
+    await SharePlus.instance.share(ShareParams(text: message));
   }
 
   Future<void> _shareTodayDecision() async {
