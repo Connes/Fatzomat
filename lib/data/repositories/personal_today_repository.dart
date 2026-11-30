@@ -513,7 +513,7 @@ class PersonalTodayRepository {
     if (ids.isEmpty) return const [];
     final rows = await client
         .from('shopping_items')
-        .select('id,name,quantity,unit,checked,checked_by,food_id,personal_today_plan_id,foods(category)')
+        .select('id,name,quantity,unit,checked,checked_by,food_id,source,personal_today_plan_id,foods(category)')
         .inFilter('personal_today_plan_id', ids)
         .order('name');
     return rows.map((row) => ShoppingItem.fromMap(Map<String, dynamic>.from(row))).toList(growable: false);

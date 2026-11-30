@@ -44,4 +44,39 @@ void main() {
         {'today-item', 'tomorrow-item'});
     expect(result.single.checked, isFalse);
   });
+  test('shopping item retains menu course source for independent selection', () {
+    final starter = ShoppingItem.fromMap({
+      'id': 'starter-item',
+      'name': 'Tomaten',
+      'quantity': 2,
+      'unit': 'Stück',
+      'checked': false,
+      'source': 'menu:starter',
+      'personal_today_plan_id': 'menu-plan',
+    });
+    final main = ShoppingItem.fromMap({
+      'id': 'main-item',
+      'name': 'Hackfleisch',
+      'quantity': 400,
+      'unit': 'g',
+      'checked': false,
+      'source': 'recipe',
+      'personal_today_plan_id': 'menu-plan',
+    });
+    final dessert = ShoppingItem.fromMap({
+      'id': 'dessert-item',
+      'name': 'Mascarpone',
+      'quantity': 250,
+      'unit': 'g',
+      'checked': false,
+      'source': 'menu:dessert',
+      'personal_today_plan_id': 'menu-plan',
+    });
+
+    expect(starter.source, 'menu:starter');
+    expect(main.source, 'recipe');
+    expect(dessert.source, 'menu:dessert');
+    expect({starter.planId, main.planId, dessert.planId}, {'menu-plan'});
+  });
+
 }
